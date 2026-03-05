@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mobile FPS Max — Оптимизация телефона</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,300;0,500;0,700;0,900;1,700&family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #07090f;
+  --bg2:     #0b0e18;
+  --bg3:     #101420;
+  --bg4:     #161c2c;
+
+  /* iOS */
+  --ios:     #3b9eff;
+  --ios2:    #6ebdff;
+  --ios-g:   linear-gradient(135deg, #3b9eff, #a78bfa);
+
+  /* Android */
+  --and:     #3ddc84;
+  --and2:    #6ef5a8;
+  --and-g:   linear-gradient(135deg, #3ddc84, #00c4ff);
+
+  --active:  var(--ios);
+  --active2: var(--ios2);
+  --active-g: var(--ios-g);
+
+  --text:    #c0cfe8;
+  --text2:   #5a6e8a;
+  --border:  rgba(59,158,255,0.12);
+  --card:    rgba(255,255,255,0.025);
+  --radius:  8px;
+}
+body.android-mode {
+  --active:  var(--and);
+  --active2: var(--and2);
+  --active-g: var(--and-g);
+  --border:  rgba(61,220,132,0.12);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Manrope',sans-serif;font-weight:400;
+  line-height:1.65;overflow-x:hidden;
+}
+
+/* ── BG GRID ── */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(59,158,255,.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(59,158,255,.025) 1px,transparent 1px);
+  background-size:48px 48px;pointer-events:none;z-index:0;
+  transition:background-image .4s;
+}
+body.android-mode::before{
+  background-image:
+    linear-gradient(rgba(61,220,132,.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(61,220,132,.025) 1px,transparent 1px);
+  background-size:48px 48px;
+}
+body::after{
+  content:'';position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 55% 45% at 0% 0%,rgba(59,158,255,.06) 0%,transparent 55%),
+    radial-gradient(ellipse 50% 40% at 100% 100%,rgba(167,139,250,.05) 0%,transparent 55%);
+  pointer-events:none;z-index:0;transition:.4s;
+}
+body.android-mode::after{
+  background:
+    radial-gradient(ellipse 55% 45% at 0% 0%,rgba(61,220,132,.06) 0%,transparent 55%),
+    radial-gradient(ellipse 50% 40% at 100% 100%,rgba(0,196,255,.05) 0%,transparent 55%);
+}
+
+/* ── NAV ── */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:300;
+  height:60px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 28px;
+  background:rgba(7,9,15,.9);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);transition:border-color .3s;
+}
+.nav-logo{
+  font-family:'Barlow Condensed',sans-serif;font-weight:900;
+  font-size:20px;letter-spacing:3px;text-transform:uppercase;
+  color:var(--active);text-shadow:0 0 20px rgba(59,158,255,.5);
+  transition:color .3s,text-shadow .3s;
+}
+
+/* ── PLATFORM SWITCHER ── */
+.platform-switcher{
+  display:flex;background:var(--bg3);border:1px solid var(--border);
+  border-radius:50px;padding:4px;gap:2px;transition:border-color .3s;
+}
+.plat-btn{
+  font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;
+  padding:8px 20px;border-radius:50px;border:none;
+  background:transparent;color:var(--text2);cursor:pointer;
+  transition:all .25s;display:flex;align-items:center;gap:8px;
+}
+.plat-btn .icon{font-size:15px;}
+.plat-btn.active-ios{background:rgba(59,158,255,.15);color:var(--ios);box-shadow:0 0 16px rgba(59,158,255,.2);}
+.plat-btn.active-and{background:rgba(61,220,132,.15);color:var(--and);box-shadow:0 0 16px rgba(61,220,132,.2);}
+
+/* ── HERO ── */
+.hero{
+  position:relative;z-index:1;
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;
+  padding:80px 24px 50px;overflow:hidden;
+}
+.hero-tag{
+  font-family:'JetBrains Mono',monospace;font-size:11px;
+  letter-spacing:5px;text-transform:uppercase;
+  color:var(--active);border:1px solid rgba(59,158,255,.3);
+  padding:7px 22px;border-radius:3px;margin-bottom:28px;
+  animation:fD .7s ease both;transition:color .3s,border-color .3s;
+}
+.hero-title{
+  font-family:'Barlow Condensed',sans-serif;font-weight:900;
+  font-size:clamp(52px,13vw,130px);line-height:.9;
+  text-transform:uppercase;letter-spacing:-2px;
+  margin-bottom:20px;animation:fD .7s .08s ease both;
+}
+.hero-title .t1{color:#fff;display:block;}
+.hero-title .t2{
+  display:block;
+  background:var(--active-g);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;transition:background .3s;
+}
+.hero-sub{
+  font-size:16px;color:var(--text2);max-width:560px;
+  margin:0 auto 44px;animation:fD .7s .16s ease both;
+}
+
+/* live fps display */
+.fps-display{
+  display:flex;align-items:center;gap:32px;
+  margin-bottom:48px;animation:fD .7s .22s ease both;
+  flex-wrap:wrap;justify-content:center;
+}
+.fps-stat{text-align:center;}
+.fps-num{
+  font-family:'Barlow Condensed',sans-serif;font-weight:900;
+  font-size:52px;line-height:1;color:var(--active);
+  text-shadow:0 0 30px rgba(59,158,255,.5);
+  transition:color .3s,text-shadow .3s;
+}
+.fps-lbl{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  letter-spacing:3px;color:var(--text2);text-transform:uppercase;
+}
+.fps-sep{
+  width:1px;height:50px;
+  background:linear-gradient(transparent,var(--active),transparent);
+  transition:background .3s;
+}
+
+/* scroll cue */
+.scroll-cue{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  letter-spacing:4px;color:var(--text2);
+  display:flex;align-items:center;gap:12px;
+  animation:fD .7s .3s ease both;
+}
+.scroll-cue::before,.scroll-cue::after{
+  content:'';display:block;width:50px;height:1px;
+  background:var(--text2);opacity:.3;
+}
+
+/* ── PLATFORM CONTENT ── */
+.platform-content{display:none;}
+.platform-content.visible{display:block;}
+
+/* ── SECTION ── */
+.section{
+  position:relative;z-index:1;
+  max-width:1180px;margin:0 auto;padding:70px 24px;
+}
+.sec-head{
+  display:flex;align-items:center;gap:18px;margin-bottom:46px;
+}
+.sec-num{
+  font-family:'JetBrains Mono',monospace;font-size:11px;
+  color:var(--active);letter-spacing:2px;flex-shrink:0;
+  transition:color .3s;
+}
+.sec-title{
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:clamp(28px,4vw,44px);text-transform:uppercase;
+  letter-spacing:2px;color:#fff;
+}
+.sec-line{flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent);transition:background .3s;}
+
+/* ── CARDS GRID ── */
+.cards-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;
+}
+.card{
+  background:var(--card);border:1px solid rgba(255,255,255,.06);
+  border-radius:var(--radius);padding:24px;position:relative;overflow:hidden;
+  transition:transform .25s,border-color .25s,box-shadow .25s;
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;width:100%;height:2px;
+  opacity:0;transition:opacity .25s;
+}
+.card:hover{transform:translateY(-3px);border-color:rgba(59,158,255,.25);box-shadow:0 12px 40px rgba(0,0,0,.3);}
+.card:hover::before{opacity:1;}
+
+/* card accent colors */
+.card-blue::before{background:linear-gradient(90deg,var(--ios),var(--ios2));}
+.card-green::before{background:linear-gradient(90deg,var(--and),var(--and2));}
+.card-gold::before{background:linear-gradient(90deg,#f59e0b,#fde68a);}
+.card-red::before{background:linear-gradient(90deg,#ef4444,#fca5a5);}
+.card-purple::before{background:linear-gradient(90deg,#a78bfa,#c4b5fd);}
+
+.card-icon{font-size:28px;margin-bottom:14px;line-height:1;}
+.card-title{
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:20px;letter-spacing:1px;color:#fff;text-transform:uppercase;
+  margin-bottom:10px;
+}
+.card-body{font-size:13px;color:var(--text2);line-height:1.8;margin-bottom:14px;}
+.card-body strong{color:var(--text);}
+.card-steps{display:flex;flex-direction:column;gap:5px;margin-top:8px;}
+.step{
+  display:flex;gap:10px;align-items:flex-start;
+  font-size:12.5px;color:var(--text2);line-height:1.6;
+}
+.step::before{
+  content:'▸';color:var(--active);flex-shrink:0;
+  font-size:11px;margin-top:2px;transition:color .3s;
+}
+.card-tag{
+  display:inline-block;margin-top:12px;
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  letter-spacing:1px;padding:4px 12px;border-radius:2px;
+}
+.tag-blue{background:rgba(59,158,255,.1);color:var(--ios);border:1px solid rgba(59,158,255,.2);}
+.tag-green{background:rgba(61,220,132,.1);color:var(--and);border:1px solid rgba(61,220,132,.2);}
+.tag-gold{background:rgba(245,158,11,.1);color:#fbbf24;border:1px solid rgba(245,158,11,.2);}
+.tag-red{background:rgba(239,68,68,.1);color:#f87171;border:1px solid rgba(239,68,68,.2);}
+.tag-purple{background:rgba(167,139,250,.1);color:#c4b5fd;border:1px solid rgba(167,139,250,.2);}
+
+/* ── WIDE STEPS LIST ── */
+.steps-list{display:flex;flex-direction:column;gap:2px;}
+.step-row{
+  display:grid;grid-template-columns:56px 1fr;gap:20px;
+  padding:20px;background:var(--card);
+  border:1px solid rgba(255,255,255,.05);border-radius:4px;
+  transition:background .15s,border-color .15s;
+}
+.step-row:hover{background:rgba(59,158,255,.04);border-color:rgba(59,158,255,.15);}
+body.android-mode .step-row:hover{background:rgba(61,220,132,.04);border-color:rgba(61,220,132,.15);}
+.step-idx{
+  font-family:'Barlow Condensed',sans-serif;font-weight:900;
+  font-size:38px;color:rgba(59,158,255,.18);line-height:1;
+  text-align:center;transition:color .3s;
+}
+body.android-mode .step-idx{color:rgba(61,220,132,.18);}
+.step-content{}
+.step-title{
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:19px;letter-spacing:.5px;color:#fff;margin-bottom:6px;
+  text-transform:uppercase;
+}
+.step-desc{font-size:13px;color:var(--text2);line-height:1.75;}
+.step-code{
+  margin-top:10px;
+  font-family:'JetBrains Mono',monospace;font-size:11.5px;
+  color:var(--active);background:rgba(59,158,255,.06);
+  border:1px solid rgba(59,158,255,.12);
+  padding:10px 14px;border-radius:4px;
+  white-space:pre-wrap;word-break:break-word;
+  line-height:1.8;transition:all .3s;
+}
+body.android-mode .step-code{
+  color:var(--and);background:rgba(61,220,132,.05);
+  border-color:rgba(61,220,132,.12);
+}
+
+/* ── DIVIDER ── */
+.divider{
+  position:relative;z-index:1;
+  display:flex;align-items:center;gap:14px;
+  padding:0 24px;max-width:1180px;margin:0 auto 30px;
+}
+.divider::before,.divider::after{
+  content:'';flex:1;height:1px;background:rgba(255,255,255,.04);
+}
+.div-txt{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  letter-spacing:4px;color:var(--text2);white-space:nowrap;
+}
+
+/* ── TABLE ── */
+.opt-table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:16px;}
+.opt-table th{
+  font-family:'JetBrains Mono',monospace;font-size:9.5px;
+  letter-spacing:3px;text-transform:uppercase;color:var(--text2);
+  text-align:left;padding:12px 16px;
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+.opt-table td{
+  padding:13px 16px;border-bottom:1px solid rgba(255,255,255,.03);
+  vertical-align:middle;
+}
+.opt-table tr:hover td{background:rgba(59,158,255,.02);}
+.opt-table td:first-child{font-weight:700;color:#fff;font-size:14px;}
+.pill{
+  display:inline-block;
+  font-family:'JetBrains Mono',monospace;font-size:9px;
+  padding:3px 10px;border-radius:2px;letter-spacing:1px;
+}
+.pill-on{background:rgba(61,220,132,.12);color:var(--and);border:1px solid rgba(61,220,132,.2);}
+.pill-off{background:rgba(239,68,68,.1);color:#f87171;border:1px solid rgba(239,68,68,.2);}
+.pill-low{background:rgba(245,158,11,.1);color:#fbbf24;border:1px solid rgba(245,158,11,.2);}
+.pill-auto{background:rgba(167,139,250,.1);color:#c4b5fd;border:1px solid rgba(167,139,250,.2);}
+
+/* ── NOTICE ── */
+.notice{
+  padding:14px 18px;border-radius:4px;margin:14px 0;
+  font-family:'JetBrains Mono',monospace;font-size:11.5px;line-height:1.7;
+}
+.n-blue{background:rgba(59,158,255,.06);border:1px solid rgba(59,158,255,.2);border-left:3px solid var(--ios);color:rgba(110,189,255,.85);}
+.n-green{background:rgba(61,220,132,.05);border:1px solid rgba(61,220,132,.18);border-left:3px solid var(--and);color:rgba(110,245,168,.85);}
+.n-yellow{background:rgba(251,191,36,.05);border:1px solid rgba(251,191,36,.2);border-left:3px solid #fbbf24;color:rgba(253,230,138,.85);}
+.n-red{background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.2);border-left:3px solid #ef4444;color:rgba(252,165,165,.85);}
+
+/* ── APP LIST ── */
+.apps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;}
+.app-card{
+  background:var(--card);border:1px solid rgba(255,255,255,.05);
+  border-radius:6px;padding:18px;transition:.2s;
+}
+.app-card:hover{border-color:rgba(59,158,255,.2);background:rgba(59,158,255,.04);}
+body.android-mode .app-card:hover{border-color:rgba(61,220,132,.2);background:rgba(61,220,132,.03);}
+.app-icon-row{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+.app-emoji{font-size:26px;}
+.app-name{font-weight:700;font-size:14px;color:#fff;}
+.app-store{
+  font-family:'JetBrains Mono',monospace;font-size:9px;
+  color:var(--active);letter-spacing:1px;
+  transition:color .3s;
+}
+.app-desc{font-size:12px;color:var(--text2);line-height:1.7;}
+
+/* ── THERMAL SECTION ── */
+.thermal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;}
+.therm-card{
+  background:var(--card);border:1px solid rgba(255,255,255,.05);
+  border-radius:6px;padding:20px;
+}
+.therm-bar-wrap{margin:12px 0;}
+.therm-label{font-size:11px;color:var(--text2);margin-bottom:6px;font-family:'JetBrains Mono',monospace;}
+.therm-bar{height:8px;border-radius:2px;background:rgba(255,255,255,.05);overflow:hidden;}
+.therm-fill{height:100%;border-radius:2px;}
+.t-cool{background:linear-gradient(90deg,#3b9eff,#6edcff);}
+.t-warm{background:linear-gradient(90deg,#f59e0b,#fde68a);}
+.t-hot{background:linear-gradient(90deg,#ef4444,#fca5a5);}
+
+/* ── TIPS GRID ── */
+.tips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;}
+.tip{
+  background:var(--card);border:1px solid rgba(255,255,255,.05);
+  border-radius:6px;padding:18px;transition:.2s;
+}
+.tip:hover{border-color:rgba(59,158,255,.15);}
+body.android-mode .tip:hover{border-color:rgba(61,220,132,.15);}
+.tip-icon{font-size:22px;margin-bottom:8px;}
+.tip-title{font-weight:700;font-size:14px;color:#fff;margin-bottom:6px;}
+.tip-text{font-size:12px;color:var(--text2);line-height:1.7;}
+
+/* ── COMPARISON BLOCK ── */
+.compare-row{
+  display:grid;grid-template-columns:1fr 40px 1fr;gap:0;
+  margin-bottom:8px;align-items:stretch;
+}
+.compare-col{
+  padding:14px 18px;background:var(--card);
+  border:1px solid rgba(255,255,255,.05);border-radius:4px;
+}
+.compare-mid{
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;color:var(--text2);
+}
+.compare-label{
+  font-family:'JetBrains Mono',monospace;font-size:9px;
+  letter-spacing:2px;margin-bottom:6px;text-transform:uppercase;
+}
+.compare-val{font-weight:700;font-size:14px;}
+.bad-col .compare-label{color:#f87171;} .bad-col .compare-val{color:#f87171;}
+.good-col .compare-label{color:var(--active);} .good-col .compare-val{color:var(--active);}
+
+/* ── FOOTER ── */
+footer{
+  position:relative;z-index:1;
+  border-top:1px solid rgba(255,255,255,.05);
+  padding:52px 24px;text-align:center;
+}
+.foot-logo{
+  font-family:'Barlow Condensed',sans-serif;font-weight:900;
+  font-size:22px;letter-spacing:5px;text-transform:uppercase;
+  color:var(--active);margin-bottom:12px;
+  text-shadow:0 0 20px rgba(59,158,255,.4);transition:color .3s;
+}
+.foot-sub{
+  font-family:'JetBrains Mono',monospace;font-size:11px;
+  letter-spacing:3px;color:var(--text2);margin-bottom:6px;
+}
+.foot-copy{
+  display:inline-flex;align-items:center;gap:8px;
+  margin-top:22px;padding:10px 26px;
+  border:1px solid rgba(59,158,255,.22);border-radius:4px;
+  background:rgba(59,158,255,.04);
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;letter-spacing:2px;color:var(--active);
+  transition:all .3s;
+}
+body.android-mode .foot-copy{
+  border-color:rgba(61,220,132,.22);
+  background:rgba(61,220,132,.04);
+}
+.watermark{
+  position:fixed;bottom:14px;right:14px;z-index:50;
+  font-family:'JetBrains Mono',monospace;font-size:9px;
+  letter-spacing:3px;color:rgba(59,158,255,.18);
+  pointer-events:none;writing-mode:vertical-rl;
+  transition:color .3s;
+}
+body.android-mode .watermark{color:rgba(61,220,132,.18);}
+
+/* ── ANIM ── */
+@keyframes fD{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fU{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .5s,transform .5s;}
+.revealed{opacity:1;transform:translateY(0);}
+
+/* particles */
+.hero-particles{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+.hp{position:absolute;border-radius:50%;animation:floatP linear infinite;opacity:0;}
+@keyframes floatP{
+  0%{transform:translateY(100vh);opacity:0}5%{opacity:.5}95%{opacity:.2}100%{transform:translateY(-30px);opacity:0}
+}
+
+@media(max-width:680px){
+  nav{padding:0 14px;}
+  .plat-btn{padding:7px 12px;font-size:10px;}
+  .plat-btn .icon{display:none;}
+  .compare-row{grid-template-columns:1fr;}
+  .compare-mid{display:none;}
+}
+</style>
+</head>
+<body>
+<div class="watermark">ФП ShadowTLS</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo" id="navLogo">MOBILE FPS</div>
+  <div class="platform-switcher">
+    <button class="plat-btn active-ios" id="btnIos" onclick="setPlat('ios')">
+      <span class="icon">🍎</span> iOS
+    </button>
+    <button class="plat-btn" id="btnAnd" onclick="setPlat('android')">
+      <span class="icon">🤖</span> Android
+    </button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-particles" id="hParticles"></div>
+  <div class="hero-tag" id="heroTag">// iOS & ANDROID — МАКСИМАЛЬНЫЙ FPS</div>
+  <h1 class="hero-title">
+    <span class="t1">МОБИЛЬНЫЙ</span>
+    <span class="t2" id="heroT2">FPS MAX</span>
+  </h1>
+  <p class="hero-sub">Все способы выжать максимум производительности из телефона. Выбери платформу — получи персональный гайд.</p>
+  <div class="fps-display">
+    <div class="fps-stat">
+      <div class="fps-num" id="h1">90</div>
+      <div class="fps-lbl">TARGET FPS</div>
+    </div>
+    <div class="fps-sep"></div>
+    <div class="fps-stat">
+      <div class="fps-num" id="h2">+40%</div>
+      <div class="fps-lbl">ПРИРОСТ</div>
+    </div>
+    <div class="fps-sep"></div>
+    <div class="fps-stat">
+      <div class="fps-num" id="h3">30+</div>
+      <div class="fps-lbl">СПОСОБОВ</div>
+    </div>
+  </div>
+  <div class="scroll-cue">ВЫБЕРИ ПЛАТФОРМУ И ПРОКРУТИ</div>
+</div>
+
+<!-- ══════════════════════════════════════
+     iOS CONTENT
+══════════════════════════════════════ -->
+<div class="platform-content visible" id="ios-content">
+
+  <!-- 01: СИСТЕМНЫЕ НАСТРОЙКИ -->
+  <div class="section">
+    <div class="sec-head reveal">
+      <div class="sec-num">01</div>
+      <div class="sec-title">Системные настройки iOS</div>
+      <div class="sec-line"></div>
+    </div>
+    <div class="steps-list">
+      <div class="step-row reveal">
+        <div class="step-idx">1</div>
+        <div class="step-content">
+          <div class="step-title">ProMotion / 120 Гц — убедись что включён</div>
+          <div class="step-desc">На iPhone 13 Pro и новее экран поддерживает 120 Гц (ProMotion). Некоторые игры сами не поднимаются выше 60 — нужно проверить и включить вручную.</div>
+          <div class="step-code">Настройки → Экран и яркость → Частота обновления → Высокая
+Или: Настройки → Спец. возможности → Дисплей и размер текста → Ограничить частоту кадров → ВЫКЛ</div>
+        </div>
+      </div>
+      <div class="step-row reveal">
+        <div class="step-idx">2</div>
+        <div class="step-content">
+          <div class="step-title">Отключить «Снижение энергопотребления»</div>
+          <div class="step-desc">Режим экономии батареи — злейший враг FPS. Он режет частоту CPU и GPU напрямую. При игре должен быть выключен всегда.</div>
+          <div class="step-code">Настройки → Аккумулятор → Режим экономии энергии → ВЫКЛ
+Или: Пункт управления → Убрать значок батарейки из зелёного цвета</div>
+        </div>
+      </div>
+      <div class="step-row reveal">
+        <div class="step-idx">3</div>
+        <div class="step-content">
+          <div class="step-title">Выключить фоновое обновление приложений</div>
+          <div class="step-desc">iOS обновляет приложения в фоне, отжирая CPU, RAM и сеть прямо во время игры.</div>
+          <div class="step-code">Настройки → Основные → Обновление контента → ВЫКЛ (или только Wi-Fi)
+Или выключить для конкретных приложений списком ниже</div>
+        </div>
+      </div>
+      <div class="step-row reveal">
+        <div class="step-idx">4</div>
+        <div class="step-content">
+          <div class="step-title">Режим полёта → Wi-Fi обратно (трюк для онлайн игр)</div>
+          <div class="step-desc">Включи режим полёта на 5 секунд → выключи → подключи Wi-Fi заново. Сбрасывает сетевой стек и часто снижает пинг на 10–30 мс.</div>
+          <div class="step-code">Пункт управления → Режим полёта ВКЛ → 5 сек → ВЫКЛ → Wi-Fi вручную</div>
+        </div>
+      </div>
+      <div class="step-row reveal">
+        <div class="step-idx">5</div>
+        <div class="step-content">
+          <div class="step-title">Отключить уведомления перед игрой</div>
+          <div class="step-desc">Каждое уведомление прерывает GPU-рендер и вызывает микрофриз. Включай «Не беспокоить» перед сессией.</div>
+          <div class="step-code">Настройки → Фокусирование → Не беспокоить → ВКЛ
+Или: Пункт управления → Фокусирование → Игры (создай свой режим)</div>
+        </div>
+      </div>
+      <div class="step-row reveal">
+        <div class="step-idx">6</div>
+        <div class="step-content">
+          <div class="step-title">Сбросить настройки сети</div>
+          <div class="step-desc">Накопленный мусор в сетевых настройках вызывает нестабильный пинг. Сброс помогает при постоянных лагах в онлайн-играх.</div>
+          <div class="step-code">Настройки → Основные → Перенос или сброс → Сбросить → Сбросить настройки сети
+(Пароли Wi-Fi сотрутся — запиши заранее)</div>
+        </div>
+      </div>
+      <div class="step-row reveal">
+        <div class="step-idx">7</div>
+        <div class="step-content">
+          <div class="step-title">Отключить автоматическую яркость</div>
+          <div class="step-desc">True Tone и автояркость постоянно работают через датчик освещения и немного нагружают систему. Поставь яркость вручную.</div>
+          <div class="step-code">Настройки → Экран и яркость → Автояркость → ВЫКЛ
+Настройки → Экран и яркость → True Tone → ВЫКЛ (опционально)</div>
+        </div>
+      </div>
+      <div class="step-row reveal">
+        <div class="step-idx">8</div>
+        <div class="step-content">
+          <div class="step-title">Отключить анимации и эффекты iOS</div>
+          <div class="step-desc">Параллакс-эффект рабочего стола и анимации переходов нагружают GPU даже вне игр. Их отключение освобождает ресурсы.</div>
+          <div class="step-code">Настройки → Спец. возможности → Движение → Уменьшить движение → ВКЛ
+Настройки → Спец. возможности → Увеличение прозрачности → ВКЛ</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"><span class="div-txt">// ПАМЯТЬ И ПРОИЗВОДИТЕЛЬНОСТЬ</span></div>
+
+  <!-- 02: ПАМЯТЬ -->
+  <div class="section">
+    <div class="sec-head reveal">
+      <div class="sec-num">02</div>
+      <div class="sec-title">Оперативная память и процесс</div>
+      <div class="sec-line"></div>
+    </div>
+    <div class="cards-grid">
+      <div class="card card-blue reveal">
+        <div class="card-icon">🧹</div>
+        <div class="card-title">Освободить ОЗУ перед игрой</div>
+        <div class="card-body">iOS автоматически управляет памятью, но можно принудительно очистить RAM перед запуском тяжёлой игры.</div>
+        <div class="card-steps">
+          <div class="step">Закрой ВСЕ приложения в менеджере задач (свайп вверх)</div>
+          <div class="step">Подожди 30 секунд — iOS сам выгрузит кэш</div>
+          <div class="step">На старых iPhone (без Face ID): зажми Side → проведи по экрану</div>
+          <div class="step">Запускай игру с чистого листа — без открытых приложений</div>
+        </div>
+        <div class="card-tag tag-blue">+10–25% СТАБИЛЬНОСТЬ</div>
+      </div>
+      <div class="card card-blue reveal">
+        <div class="card-icon">🗑</div>
+        <div class="card-title">Очистить кэш игр и приложений</div>
+        <div class="card-body">Накопленный кэш игр разрастается до нескольких ГБ и замедляет загрузку. Его нужно чистить регулярно.</div>
+        <div class="card-steps">
+          <div class="step">Настройки → Основные → Хранилище iPhone</div>
+          <div class="step">Выбери игру → «Выгрузить приложение» (сохраняет данные)</div>
+          <div class="step">Затем «Повторно установить» — чистая установка без мусора</div>
+          <div class="step">Разгружай раз в 2–3 недели для часто используемых игр</div>
+        </div>
+        <div class="card-tag tag-blue">БЫСТРЕЕ ЗАГРУЗКА</div>
+      </div>
+      <div class="card card-gold reveal">
+        <div class="card-icon">📦</div>
+        <div class="card-title">Свободное место на устройстве</div>
+        <div class="card-body">Когда хранилище заполнено более чем на 85% — iOS начинает использовать флеш-память как виртуальную ОЗУ. Это убивает FPS.</div>
+        <div class="card-steps">
+          <div class="step">Держи минимум 10–15% хранилища свободным</div>
+          <div class="step">Удаляй ненужные фото/видео в iCloud или Google Photos</div>
+          <div class="step">Настройки → Основные → Хранилище → Удалить неиспользуемые</div>
+          <div class="step">Используй «Оптимизировать хранилище» для фото</div>
+        </div>
+        <div class="card-tag tag-gold">КРИТИЧНО ПРИ < 10%</div>
+      </div>
+      <div class="card card-purple reveal">
+        <div class="card-icon">🔄</div>
+        <div class="card-title">Перезагрузка перед игрой</div>
+        <div class="card-body">Простая перезагрузка сбрасывает накопленный мусор в памяти, устраняет утечки памяти фоновых процессов и даёт чистый старт.</div>
+        <div class="card-steps">
+          <div class="step">Перезагружай телефон раз в 2–3 дня если много играешь</div>
+          <div class="step">Особенно важно после обновления iOS или игры</div>
+          <div class="step">Не ставь телефон на зарядку сразу — дай остыть 5 мин</div>
+        </div>
+        <div class="card-tag tag-purple">БАЗОВЫЙ ГИГИЕНА</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"><span class="div-txt">// ТЕПЛОВОЙ РЕЖИМ</span></div>
+
+  <!-- 03: ПЕРЕГРЕВ -->
+  <div class="section">
+    <div class="sec-head reveal">
+      <div class="sec-num">03</div>
+      <div class="sec-title">Управление температурой</div>
+      <div class="sec-line"></div>
+    </div>
+    <div class="notice n-red reveal">⚠ ГЛАВНЫЙ ВРАГ FPS НА iOS — ТЕПЛОВОЙ ТРОТТЛИНГ. При перегреве iPhone режет производительность CPU/GPU на 30–50%. Устраняй перегрев — и FPS вернётся.</div>
+    <div class="cards-grid">
+      <div class="card card-red reveal">
+        <div class="card-icon">🌡</div>
+        <div class="card-title">Снять чехол во время игры</div>
+        <div class="card-body">Чехол — тепловая ловушка. Особенно кожаные и плотные пластиковые. Металл iPhone — главный радиатор устройства. Не блокируй его.</div>
+        <div class="card-steps">
+          <div class="step">Снимай чехол перед длинными игровыми сессиями</div>
+          <div class="step">Если нужен чехол — используй сетчатые/перфорированные</div>
+          <div class="step">MagSafe зарядка во время игры = быстрый перегрев</div>
+        </div>
+        <div class="card-tag tag-red">-10°C ТЕМПЕРАТУРА</div>
+      </div>
+      <div class="card card-red reveal">
+        <div class="card-icon">❄</div>
+        <div class="card-title">Охлаждение + игровые кулеры</div>
+        <div class="card-body">Сторонние охладители — реальный способ поднять FPS на 20–40% за счёт устранения троттлинга. Особенно на iPhone Pro моделях.</div>
+        <div class="card-steps">
+          <div class="step">Black Shark FunCooler — полупроводниковый, -15°C</div>
+          <div class="step">Razer Phone Cooler Chroma — для MagSafe iPhone</div>
+          <div class="step">JSAUX Cooling Fan — бюджетный вариант с зажимом</div>
+          <div class="step">Не клади телефон на горячие поверхности (кровать, мягкий диван)</div>
+        </div>
+        <div class="card-tag tag-red">+20–40% FPS</div>
+      </div>
+      <div class="card card-gold reveal">
+        <div class="card-icon">🔌</div>
+        <div class="card-title">Зарядка во время игры — правила</div>
+        <div class="card-body">Зарядка греет телефон. Одновременная игра + зарядка = гарантированный троттлинг через 15–20 минут.</div>
+        <div class="card-steps">
+          <div class="step">Зарядись до 80–90% ПЕРЕД игрой, затем отключи</div>
+          <div class="step">Если нужна зарядка — используй 5W (не быструю)</div>
+          <div class="step">Никогда не используй MagSafe + игра одновременно</div>
+          <div class="step">Зарядку через кабель переноси легче, чем беспроводную</div>
+        </div>
+        <div class="card-tag tag-gold">ПРЕДОТВРАТИ ТРОТТЛИНГ</div>
+      </div>
+      <div class="card card-blue reveal">
+        <div class="card-icon">💡</div>
+        <div class="card-title">Снизить яркость экрана</div>
+        <div class="card-body">Экран — второй по теплу компонент после SoC. 100% яркость греет устройство и жрёт батарею. 60–70% — оптимум.</div>
+        <div class="card-steps">
+          <div class="step">Играй при 50–70% яркости — незаметная разница</div>
+          <div class="step">Ночной режим не даёт прирост FPS, но снижает нагрев экрана</div>
+          <div class="step">В тёмных играх можно играть на 30–40% яркости</div>
+        </div>
+        <div class="card-tag tag-blue">-5°C НАГРЕВ ЭКРАНА</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"><span class="div-txt">// НАСТРОЙКИ В ИГРАХ (iOS)</span></div>
+
+  <!-- 04: IN GAME -->
+  <div class="section">
+    <div class="sec-head reveal">
+      <div class="sec-num">04</div>
+      <div class="sec-title">Настройки графики в играх</div>
+      <div class="sec-line"></div>
+    </div>
+    <div class="notice n-blue reveal">ℹ Ниже — оптимальные значения для максимального FPS. Подходят для большинства мобильных игр (PUBG Mobile, Call of Duty Mobile, Genshin Impact и т.д.)</div>
+    <table class="opt-table reveal">
+      <thead>
+        <tr><th>Параметр</th><th>Рекомендация</th><th>Эффект на FPS</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Частота кадров</td><td><span class="pill pill-on">Max / Ultra</span></td><td>Основной параметр — ставь максимум</td></tr>
+        <tr><td>Качество графики</td><td><span class="pill pill-low">Smooth / Balanced</span></td><td>Основной FPS-буст — снижай смело</td></tr>
+        <tr><td>Тени</td><td><span class="pill pill-off">ВЫКЛ / Low</span></td><td>+15–25% FPS при отключении</td></tr>
+        <tr><td>Антиалиасинг (AA)</td><td><span class="pill pill-off">ВЫКЛ</span></td><td>+5–10% FPS</td></tr>
+        <tr><td>Эффекты (вспышки, взрывы)</td><td><span class="pill pill-low">Low / Min</span></td><td>+10–20% в боях</td></tr>
+        <tr><td>Автоматическая настройка</td><td><span class="pill pill-off">ВЫКЛ</span></td><td>Игра сама снизит качество — не давай</td></tr>
+        <tr><td>HDR</td><td><span class="pill pill-off">ВЫКЛ</span></td><td>+5% FPS, меньше нагрев экрана</td></tr>
+        <tr><td>Дальность прорисовки</td><td><span class="pill pill-low">Medium</span></td><td>+10–20% FPS на слабых устройствах</td></tr>
+        <tr><td>Bloom / размытие</td><td><span class="pill pill-off">ВЫКЛ</span></td><td>+3–7% FPS</td></tr>
+        <tr><td>Стиль графики</td><td><span class="pill pill-on">Colorful</span></td><td>Меньше шейдеров чем Realistic</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="divider"><span class="div-txt">// ПРИЛОЖЕНИЯ ДЛЯ iOS</span></div>
+
+  <!-- 05: APPS -->
+  <div class="section">
+    <div class="sec-head reveal">
+      <div class="sec-num">05</div>
+      <div class="sec-title">Полезные приложения</div>
+      <div class="sec-line"></div>
+    </div>
+    <div class="apps-grid">
+      <div class="app-card reveal">
+        <div class="app-icon-row"><div class="app-emoji">🎮</div><div><div class="app-name">GameTrack</div><div class="app-store">APP STORE</div></div></div>
+        <div class="app-desc">Трекер игрового времени. Помогает понять, когда устройство начинает греться и FPS падает — выявляй паттерны.</div>
+      </div>
+      <div class="app-card reveal">
+        <div class="app-icon-row"><div class="app-emoji">🌡</div><div><div class="app-name">CPU Dasher X</div><div class="app-store">APP STORE</div></div></div>
+        <div class="app-desc">Мониторинг температуры и нагрузки CPU/GPU в реальном времени. Видишь, когда начинается троттлинг.</div>
+      </div>
+      <div class="app-card reveal">
+        <div class="app-icon-row"><div class="app-emoji">📊</div><div><div class="app-name">System Status Pro</div><div class="app-store">APP STORE</div></div></div>
+        <div class="app-desc">Полный мониторинг системы: RAM, CPU, сеть, батарея. Незаменим для поиска причин лагов.</div>
+      </div>
+      <div class="app-card reveal">
+        <div class="app-icon-row"><div class="app-emoji">🗑</div><div><div class="app-name">Cleaner Pro — Phone Clean</div><div class="app-store">APP STORE</div></div></div>
+        <div class="app-desc">Очистка дублей фото, мусорных файлов, дублей контактов. Освобождает ГБ хранилища под игры.</div>
+      </div>
+      <div class="app-card reveal">
+        <div class="app-icon-row"><div class="app-emoji">🌐</div><div><div class="app-name">Cloudflare 1.1.1.1</div><div class="app-store">APP STORE / БЕСПЛАТНО</div></div></div>
+        <div class="app-desc">Быстрый DNS + шифрование трафика. Снижает пинг в онлайн играх на 5–30 мс за счёт более быстрого DNS-резолвинга.</div>
+      </div>
+      <div class="app-card reveal">
+        <div class="app-icon-row"><div class="app-emoji">🔕</div><div><div class="app-name">Fокусирование (встроено)</div><div class="app-store">iOS 15+ ВСТРОЕНО</div></div></div>
+        <div class="app-desc">Создай режим «Игры» — отключает все уведомления кроме звонков. Привязывай к конкретным играм автоматически.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"><span class="div-txt">// ДОПОЛНИТЕЛЬНЫЕ СОВЕТЫ iOS</span></div>
+
+  <!-- 06: EXTRA iOS -->
+  <div class="section">
+    <div class="sec-head reveal">
+      <div class="sec-num">06</div>
+      <div class="sec-title">Дополнительные способы iOS</div>
+      <div class="sec-line"></div>
+    </div>
+    <div class="tips-grid">
+      <div class="tip reveal">
+        <div class="tip-icon">🆕</div>
+        <div class="tip-title">Обновляй iOS своевременно</div>
+        <div class="tip-text">Apple регулярно выпускает оптимизации GPU-драйверов в точечных обновлениях. iOS 17.x.x часто содержат патчи производительности для игр.</div>
+      </div>
+      <div class="tip reveal">
+        <div class="tip-icon">🎯</div>
+        <div class="tip-title">Используй Guided Access</div>
+        <div class="tip-text">Настройки → Спец. возможности → Guided Access. Блокирует телефон в одном приложении — никаких случайных свайпов и уведомлений.</div>
+      </div>
+      <div class="tip reveal">
+        <div class="tip-icon">📵</div>
+        <div class="tip-title">Вытащи SIM-карту (если Wi-Fi игра)</div>
+        <div class="tip-text">Модем мобильной сети постоянно ищет сигнал и греет устройство. Если играешь по Wi-Fi — режим полёта или SIM-карту в трей.</div>
+      </div>
+      <div class="tip reveal">
+        <div class="tip-icon">🔋</div>
+        <div class="tip-title">Следи за здоровьем батареи</div>
+        <div class="tip-text">Настройки → Аккумулятор → Состояние аккумулятора. При < 80% iOS начинает троттлить CPU чтобы не допустить внезапного выключения.</div>
+      </div>
+      <div class="tip reveal">
+        <div class="tip-icon">🌙</div>
+        <div class="tip-title">Играй в ночном режиме</div>
+        <div class="tip-text">Тёмный режим и Night Shift чуть снижают нагрев экрана. Незначительно, но в сумме с другими методами даёт эффект.</div>
+      </div>
+      <div class="tip reveal">
+        <div class="tip-icon">📡</div>
+        <div class="tip-title">5GHz Wi-Fi вместо 2.4GHz</div>
+        <div class="tip-text">5GHz имеет ниже задержку и меньше интерференции. В настройках роутера убедись, что телефон подключён именно к 5GHz сети.</div>
+      </div>
+      <div class="tip reveal">
+        <div class="tip-icon">🔊</div>
+        <div class="tip-title">Выключи вибрацию и Haptic</div>
+        <div class="tip-text">Настройки → Звуки и тактильные реакции. Вибромотор потребляет энергию и чуть греет устройство. Для максимума — отключить.</div>
+      </div>
+      <div class="tip reveal">
+        <div class="tip-icon">📍</div>
+        <div class="tip-title">Отключи геолокацию для игр</div>
+        <div class="tip-text">Настройки → Конфиденциальность → Геолокация. Большинство игр не нуждаются в GPS. Выключи или поставь «При использовании».</div>
+      </div>
+      <div class="tip reveal">
+        <div class="tip-icon">🖥</div>
+        <div class="tip-title">Разрешение экрана (только iPad)</div>
+        <div class="tip-text">На некоторых iPad Pro можно ограничить рендеринг через настройки дисплея. Снижение рабочего разрешения в игре даёт сильный буст FPS.</div>
+      </div>
+      <div class="tip reveal">
+        <div class="tip-icon">⛔</div>
+        <div class="tip-title">Отключи iCloud синхронизацию</div>
+        <div class="tip-text">Настройки → [Имя] → iCloud. Во время игры iCloud может синхронизировать данные игр, фото, контакты — нагружает сеть и CPU.</div>
+      </div>
+      <div class="tip reveal">
+        <div class="tip-icon">🎮</div>
+        <div class="tip-title">Game Mode (iOS 18)</div>
+        <div class="tip-text">iOS 18 автоматически активирует Game Mode при запуске игр — снижает фоновую активность и даёт игре приоритет CPU/GPU. Обновись!</div>
+      </div>
+      <div class="tip reveal">
+        <div class="tip-icon">🧊</div>
+        <div class="tip-title">Холодный старт — не перегревайся</div>
+        <div class="tip-text">Если телефон уже горячий — дай ему остыть 5–10 минут перед игрой. Холодный процессор работает на максимальной частоте дольше.</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end ios-content -->
+
+
+<!-- ══════════════════════════════════════
+     ANDROID CONTENT
+══════════════════════════════════════ -->
+<div class="platform-content" id="android-content">
+
+  <!-- 01: СИСТЕМНЫЕ НАСТРОЙКИ Android -->
+  <div class="section">
+    <div class="sec-head reveal">
+      <div class="sec-num">01</div>
+      <div class="sec-title">Системные настройки Android</div>
+      <div class="sec-line"></div>
+    </div>
+    <div class="steps-list">
+      <div class="step-row reveal">
+        <div class="step-idx">1</div>
+        <div class="step-content">
+          <div class="step-title">Режим производительности / Game Mode</div>
+          <div class="step-desc">На большинстве Android-телефонов (Samsung, Xiaomi, OnePlus, ASUS ROG) есть встроенный игровой режим. Он приоритизирует CPU/GPU для игры.</div>
+          <div class="step-code">Samsung: Настройки → Дополнительные функции → Game Launcher → Режим производительности
+Xiaomi: Настройки → Игровой режим → Режим усиления → ВКЛ
+OnePlus: Настройки → Игровой режим → Turbo Mode → ВКЛ
+ASUS ROG: Armoury Crate → X Mode → ВКЛ (максимальная производительность)</div>
+        </div>
+      </div>
+      <div class="step-row reveal">
+        <div class="step-idx">2</div>
+        <div class="step-content">
+          <div class="step-title">Отключить экономию батареи</div>
+          <div class="step-desc">Режим экономии батареи — главный убийца FPS. Он жёстко ограничивает тактовые частоты процессора.</div>
+          <div class="step-code">Настройки → Батарея → Режим энергосбережения → ВЫКЛ
+Samsung: Настройки → Уход за устройством → Аккумулятор → Без ограничений
+Xiaomi: Настройки → Батарея → Режим производительности → ВКЛ</div>
+        </div>
+      </div>
+      <div class="step-row reveal">
+        <div class="step-idx">3</div>
+        <div class="step-content">
+          <div class="step-title">Включить 120 Гц (если поддерживается)</div>
+          <div class="step-desc">Большинство флагманов и mid-range 2021+ поддерживают 90/120 Гц. По умолчанию многие телефоны стоят на 60 Гц — меняй вручную.</div>
+          <div class="step-code">Настройки → Дисплей → Частота обновления экрана → 120 Гц / Высокая
+Samsung: Настройки → Дисплей → Плавность движения → Адаптивная (120 Гц)
+Xiaomi: Настройки → Дисплей → Частота обновления → 120 Гц</div>
+        </div>
+      </div>
+      <div class="step-row reveal">
+        <div class="step-idx">4</div>
+        <div class="step-content">
+          <div class="step-title">Параметры разработчика — Ускорение GPU</div>
+          <div class="step-desc">Скрытые настройки для разработчиков содержат мощные опции ускорения рендеринга. Открой их через настройки.</div>
+          <div class="step-code">Настройки → О телефоне → Нажать 7 раз на «Номер сборки»
+→ Параметры разработчика откроются в Настройках
+
+Что включить:
+• Принудительное ускорение GPU → ВКЛ
+• Отключить HW наложения → ВЫКЛ (оставь ВКЛ — это наоборот)
+• Показать обновления поверхностей → видишь проблемы рендера</div>
+        </div>
+      </div>
+      <div class="step-row reveal">
+        <div class="step-idx">5</div>
+        <div class="step-content">
+          <div class="step-title">Параметры разработчика — Масштаб анимации</div>
+          <div class="step-desc">Снижение или полное отключение системных анимаций делает телефон отзывчивее и освобождает GPU для игр.</div>
+          <div class="step-code">Параметры разработчика:
+• Масштаб анимации окна → 0.5x (или ВЫКЛ)
+• Масштаб анимации переходов → 0.5x (или ВЫКЛ)
+• Масштаб продолжительности аниматора → 0.5x (или ВЫКЛ)</div>
+        </div>
+      </div>
+      <div class="step-row reveal">
+        <div class="step-idx">6</div>
+        <div class="step-content">
+          <div class="step-title">Отключить фоновые процессы (Dev Options)</div>
+          <div class="step-desc">Ограничение фоновых процессов высвобождает RAM для активной игры. Осторожно — некоторые приложения могут работать некорректно.</div>
+          <div class="step-code">Параметры разработчика → Ограничить фоновые процессы → 4 процесса
+(Или "Стандартный лимит" если нестабильно)</div>
+        </div>
+      </div>
+      <div class="step-row reveal">
+        <div class="step-idx">7</div>
+        <div class="step-content">
+          <div class="step-title">Отключить адаптивную яркость и эффекты</div>
+          <div class="step-desc">Автояркость и живые обои постоянно нагружают CPU/GPU. Статичный обои + ручная яркость — лучше для игр.</div>
+          <div class="step-code">Настройки → Дисплей → Адаптивная яркость → ВЫКЛ
+Настройки → Дисплей → Always On Display → ВЫКЛ (уменьшает нагрев)
+Замени живые обои на статичные → Настройки → Обои</div>
+        </div>
+      </div>
+      <div class="step-row reveal">
+        <div class="step-idx">8</div>
+        <div class="step-content">
+          <div class="step-title">Принудительный режим MSAA (сглаживание)</div>
+          <div class="step-desc">Наоборот — ВЫКЛЮЧИ принудительное сглаживание которое некоторые телефоны включают по умолчанию через драйвер.</div>
+          <div class="step-code">Параметры разработчика → Принудительный режим MSAA 4x → ВЫКЛ
+(По умолчанию ВЫКЛ — убедись что не включено)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"><span class="div-txt">// RAM И ПРОЦЕССЫ ANDROID</span></div>
+
+  <!-- 02: RAM Android -->
+  <div class="section">
+    <div class="sec-head reveal">
+      <div class="sec-num">02</div>
+      <div class="sec-title">Оптимизация памяти Android</div>
+      <div class="sec-line"></div>
+    </div>
+    <div class="cards-grid">
+      <div class="card card-green reveal">
+        <div class="card-icon">🧹</div>
+        <div class="card-title">RAM Boost в игровом режиме</div>
+        <div class="card-body">Samsung и Xiaomi имеют функцию «Оптимизация памяти» — выгружает фоновые приложения перед запуском игры.</div>
+        <div class="card-steps">
+          <div class="step">Samsung Game Launcher → ПКМ на игру → Очистить RAM перед запуском</div>
+          <div class="step">Xiaomi: MIUI Game Turbo → RAM Boost → ВКЛ</div>
+          <div class="step">Вручную: закрой все приложения в менеджере задач перед игрой</div>
+          <div class="step">RAM Expansion (Samsung/Xiaomi) — использует flash как виртуальную RAM</div>
+        </div>
+        <div class="card-tag tag-green">+15–30% СТАБИЛЬНОСТЬ</div>
+      </div>
+      <div class="card card-green reveal">
+        <div class="card-icon">⚡</div>
+        <div class="card-title">Расширение RAM (Virtual RAM)</div>
+        <div class="card-body">Samsung, Xiaomi, OPPO и другие позволяют использовать часть флеш-памяти как дополнительную оперативную. Помогает при 6 ГБ и меньше.</div>
+        <div class="card-steps">
+          <div class="step">Samsung: Настройки → Уход за устройством → Оперативная память → Расширение RAM</div>
+          <div class="step">Xiaomi: Настройки → Дополнительные функции → RAM Boost → 2–3 ГБ</div>
+          <div class="step">Нужно минимум 10–15 ГБ свободного места на диске</div>
+          <div class="step">Эффективно на устройствах с 6 ГБ ОЗУ и меньше</div>
+        </div>
+        <div class="card-tag tag-green">+2–3 ГБ ВИРТУАЛЬНО</div>
+      </div>
+      <div class="card card-gold reveal">
+        <div class="card-icon">📦</div>
+        <div class="card-title">Удалить ненужные приложения</div>
+        <div class="card-body">Предустановленный bloatware от производителя и операторов постоянно работает в фоне, занимая RAM и CPU.</div>
+        <div class="card-steps">
+          <div class="step">Удали все приложения которыми не пользуешься</div>
+          <div class="step">Системные приложения оператора: Настройки → Приложения → отключи</div>
+          <div class="step">Samsung: удали Bixby, Samsung Daily, ненужные Samsung-приложения</div>
+          <div class="step">Использй ADB для удаления системного bloatware (для продвинутых)</div>
+        </div>
+        <div class="card-tag tag-gold">ОСВОБОДИ RAM</div>
+      </div>
+      <div class="card card-purple reveal">
+        <div class="card-icon">🔄</div>
+        <div class="card-title">ADB команды для оптимизации</div>
+        <div class="card-body">Для продвинутых: через ADB (USB-отладка) можно выполнить точечную оптимизацию которая недоступна в интерфейсе.</div>
+        <div class="card-steps">
+          <div class="step">Включи: Параметры разработчика → Отладка по USB → ВКЛ</div>
+          <div class="step">Подключи к ПК, установи ADB drivers</div>
+        </div>
+        <div class="step-code" style="margin-top:10px;font-size:11px;">adb shell setprop debug.sf.no_hw_vsync 1
+adb shell setprop debug.composition.type gpu
+adb shell pm trim-caches 1000000000
+adb shell settings put global window_animation_scale 0
+adb shell settings put global transition_animation_scale 0</div>
+        <div class="card-tag tag-purple">ДЛЯ ПРОДВИНУТЫХ</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"><span class="div-txt">// ТЕПЛОВОЙ РЕЖИМ ANDROID</span></div>
+
+  <!-- 03: ТЕПЛО Android -->
+  <div class="section">
+    <div class="sec-head reveal">
+      <div class="sec-num">03</div>
+      <div class="sec-title">Управление температурой Android</div>
+      <div class="sec-line"></div>
+    </div>
+    <div class="notice n-yellow reveal">⚠ Snapdragon 8 Gen 1 печально известен перегревом. Snapdragon 8 Gen 2/3 и Dimensity 9300 заметно лучше, но тоже нагреваются. Следи за температурой через игровой режим.</div>
+    <div class="cards-grid">
+      <div class="card card-red reveal">
+        <div class="card-icon">❄</div>
+        <div class="card-title">Охлаждающие аксессуары Android</div>
+        <div class="card-body">Android телефоны имеют стандартный USB-C, что даёт больше выбора охладителей. Некоторые прямо встроены в игровые кейсы.</div>
+        <div class="card-steps">
+          <div class="step">Black Shark FunCooler Pro — лучший полупроводниковый охладитель</div>
+          <div class="step">ASUS AeroActive Cooler — специально для ROG Phone</div>
+          <div class="step">Xiaomi Black Shark Cooling Back Clip — зажим с вентилятором</div>
+          <div class="step">Универсальные зажимы на USB-C — дают -8–12°C</div>
+        </div>
+        <div class="card-tag tag-red">-10–15°C</div>
+      </div>
+      <div class="card card-gold reveal">
+        <div class="card-icon">⚙</div>
+        <div class="card-title">Thermal Manager (Samsung DeX/One UI)</div>
+        <div class="card-body">Samsung One UI имеет встроенный менеджер температуры. Можно настроить порог троттлинга в Game Launcher.</div>
+        <div class="card-steps">
+          <div class="step">Game Launcher → Настройки → Мониторинг температуры → ВКЛ</div>
+          <div class="step">При перегреве Game Launcher предупредит и снизит нагрузку</div>
+          <div class="step">Режим производительности Game Booster → Режим экономии тепла</div>
+        </div>
+        <div class="card-tag tag-gold">SAMSUNG</div>
+      </div>
+      <div class="card card-red reveal">
+        <div class="card-icon">🔋</div>
+        <div class="card-title">Обход зарядки (Bypass Charging)</div>
+        <div class="card-body">Флагманская функция: телефон питается от кабеля напрямую, не заряжая батарею. Температура батареи не растёт, нагрев снижается.</div>
+        <div class="card-steps">
+          <div class="step">ASUS ROG: Armoury Crate → Bypass Charging → ВКЛ</div>
+          <div class="step">OnePlus: Настройки → Аккумулятор → Режим игры (DC charging)</div>
+          <div class="step">Samsung: нет нативной поддержки, только сторонний GameGenie</div>
+          <div class="step">Аналог: зарядись до 80% перед игрой, отключи кабель</div>
+        </div>
+        <div class="card-tag tag-red">-8°C ОТ БАТАРЕИ</div>
+      </div>
+      <div class="card card-blue reveal">
+        <div class="card-icon">🛡</div>
+        <div class="card-title">Snapdragon / Dimensity — оптимальный регион</div>
+        <div class="card-body">Некоторые игры определяют регион устройства и снижают настройки для «не-флагманских» рынков. Смена региона может разблокировать лучшие настройки.</div>
+        <div class="card-steps">
+          <div class="step">Настройки → Основные → Регион → Изменить на US/EU</div>
+          <div class="step">В некоторых играх это разблокирует «Ultra HD» настройки</div>
+          <div class="step">Genshin Impact: японский/американский регион = лучшее качество</div>
+        </div>
+        <div class="card-tag tag-blue">СКРЫТЫЕ НАСТРОЙКИ</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"><span class="div-txt">// КАСТОМИЗАЦИЯ И ROOT</span></div>
+
+  <!-- 04: ROOT Android -->
+  <div class="section">
+    <div class="sec-head reveal">
+      <div class="sec-num">04</div>
+      <div class="sec-title">Продвинутые методы (Root / Ядро)</div>
+      <div class="sec-line"></div>
+    </div>
+    <div class="notice n-red reveal">⚠ Root открывает максимальные возможности оптимизации, но аннулирует гарантию и может заблокировать некоторые игры (PUBG Mobile, COD). Используй осознанно.</div>
+    <div class="steps-list">
+      <div class="step-row reveal">
+        <div class="step-idx">1</div>
+        <div class="step-content">
+          <div class="step-title">Termux — оптимизация без Root</div>
+          <div class="step-desc">Termux позволяет выполнять Linux-команды без рута. Можно принудительно выгрузить фоновые процессы перед игрой.</div>
+          <div class="step-code">pkg install android-tools
+# Очистить кэш всех приложений:
+am broadcast -a android.intent.action.CLEAR_APP_CACHE
+# Принудительная уборка мусора:
+am force-stop com.android.chrome</div>
+        </div>
+      </div>
+      <div class="step-row reveal">
+        <div class="step-idx">2</div>
+        <div class="step-content">
+          <div class="step-title">Magisk + Performance модули (Root)</div>
+          <div class="step-desc">С Root через Magisk устанавливай модули которые меняют поведение ядра: частоты CPU, планировщик задач, GPU governor.</div>
+          <div class="step-code">Magisk Manager → Modules → Поиск:
+• Thermal Mod — отключает тепловой троттлинг
+• GPU Turbo Boost — повышает тактовую GPU
+• L Speed — комплексный оптимизатор (I/O, VM, Network)
+• GMS Doze — агрессивный doze для Google Services
+• FDE.AI — AI-оптимизация на основе профилей использования</div>
+        </div>
+      </div>
+      <div class="step-row reveal">
+        <div class="step-idx">3</div>
+        <div class="step-content">
+          <div class="step-title">Кастомное ядро (Custom Kernel)</div>
+          <div class="step-desc">Сторонние ядра (Kirisakura, Sultan, Blu_Spark) имеют оптимизированные CPU/GPU планировщики и управление частотами.</div>
+          <div class="step-code">Лучшие ядра:
+• Kirisakura — для Pixel, OnePlus, Galaxy S
+• Sultan — для Pixel (глубокая оптимизация)
+• Blu_Spark — для OnePlus
+Установка: TWRP → Flash Kernel ZIP
+Управление: Kernel Adiutor / Franco Kernel Manager</div>
+        </div>
+      </div>
+      <div class="step-row reveal">
+        <div class="step-idx">4</div>
+        <div class="step-content">
+          <div class="step-title">CPU/GPU Frequency Tweaks (Root)</div>
+          <div class="step-desc">Принудительно задай максимальные частоты CPU и GPU. Устраняет задержки при переключении P-state.</div>
+          <div class="step-code"># Поставить CPU на maximum performance governor
+for cpu in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+  echo "performance" > $cpu
+done
+
+# GPU performance governor (Adreno)
+echo "performance" > /sys/class/kgsl/kgsl-3d0/devfreq/governor
+
+# Используй приложение:
+# Franco Kernel Manager / Kernel Adiutor — GUI для этих настроек</div>
+        </div>
+      </div>
+      <div class="step-row reveal">
+        <div class="step-idx">5</div>
+        <div class="step-content">
+          <div class="step-title">I/O Scheduler оптимизация</div>
+          <div class="step-desc">Планировщик ввода-вывода влияет на скорость работы с хранилищем — загрузку уровней, текстур, звуков.</div>
+          <div class="step-code"># Лучший I/O scheduler для игр:
+echo "deadline" > /sys/block/sda/queue/scheduler
+# или
+echo "cfq" > /sys/block/sda/queue/scheduler
+
+# Read-ahead cache (увеличить для быстрой загрузки):
+echo "2048" > /sys/block/sda/queue/read_ahead_kb</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"><span class="div-txt">// ПРИЛОЖЕНИЯ ДЛЯ ANDROID</span></div>
+
+  <!-- 05: APPS Android -->
+  <div class="section">
+    <div class="sec-head reveal">
+      <div class="sec-num">05</div>
+      <div class="sec-title">Приложения для оптимизации</div>
+      <div class="sec-line"></div>
+    </div>
+    <div class="apps-grid">
+      <div class="app-card reveal">
+        <div class="app-icon-row"><div class="app-emoji">🔧</div><div><div class="app-name">Game Booster 4x Faster</div><div class="app-store">GOOGLE PLAY</div></div></div>
+        <div class="app-desc">Очищает RAM, завершает фоновые процессы и оптимизирует CPU перед запуском игры. Работает без рута.</div>
+      </div>
+      <div class="app-card reveal">
+        <div class="app-icon-row"><div class="app-emoji">📊</div><div><div class="app-name">CPU-Z</div><div class="app-store">GOOGLE PLAY / БЕСПЛАТНО</div></div></div>
+        <div class="app-desc">Мониторинг тактовых частот CPU/GPU в реальном времени. Видишь когда начинается троттлинг.</div>
+      </div>
+      <div class="app-card reveal">
+        <div class="app-icon-row"><div class="app-emoji">🌡</div><div><div class="app-name">AIDA64</div><div class="app-store">GOOGLE PLAY</div></div></div>
+        <div class="app-desc">Детальный мониторинг температур, нагрузки, частот. Лучший инструмент для диагностики перегрева и троттлинга.</div>
+      </div>
+      <div class="app-card reveal">
+        <div class="app-icon-row"><div class="app-emoji">🚀</div><div><div class="app-name">Dr. Booster</div><div class="app-store">GOOGLE PLAY</div></div></div>
+        <div class="app-desc">Оптимизирует систему перед игрой: чистит RAM, останавливает фоновые службы, дефрагментирует память.</div>
+      </div>
+      <div class="app-card reveal">
+        <div class="app-icon-row"><div class="app-emoji">🌐</div><div><div class="app-name">Cloudflare 1.1.1.1 / Warp</div><div class="app-store">GOOGLE PLAY / БЕСПЛАТНО</div></div></div>
+        <div class="app-desc">Быстрый DNS + VPN-туннель Warp. Снижает пинг в онлайн-играх за счёт оптимизированной маршрутизации Cloudflare.</div>
+      </div>
+      <div class="app-card reveal">
+        <div class="app-icon-row"><div class="app-emoji">⚙</div><div><div class="app-name">Kernel Adiutor (Root)</div><div class="app-store">GOOGLE PLAY / ROOT</div></div></div>
+        <div class="app-desc">Полный контроль над ядром: частоты CPU/GPU, планировщик, I/O, VM. Мощнейший инструмент для рут-пользователей.</div>
+      </div>
+      <div class="app-card reveal">
+        <div class="app-icon-row"><div class="app-emoji">🎯</div><div><div class="app-name">FPS Meter — Screen Recorder</div><div class="app-store">GOOGLE PLAY</div></div></div>
+        <div class="app-desc">Показывает FPS-счётчик поверх любой игры. Незаменим для отслеживания эффекта от оптимизаций.</div>
+      </div>
+      <div class="app-card reveal">
+        <div class="app-icon-row"><div class="app-emoji">🗑</div><div><div class="app-name">SD Maid 2/SE</div><div class="app-store">GOOGLE PLAY</div></div></div>
+        <div class="app-desc">Чистка мусорных файлов, кэша, осиротевших данных удалённых приложений. Освобождает ГБ хранилища.</div>
+      </div>
+      <div class="app-card reveal">
+        <div class="app-icon-row"><div class="app-emoji">📱</div><div><div class="app-name">Device Info HW</div><div class="app-store">GOOGLE PLAY</div></div></div>
+        <div class="app-desc">Полная информация о железе устройства. Помогает понять реальные возможности твоего телефона.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"><span class="div-txt">// НАСТРОЙКИ ИГРЫ И ДОПЛНИТЕЛЬНО</span></div>
+
+  <!-- 06: IN GAME Android -->
+  <div class="section">
+    <div class="sec-head reveal">
+      <div class="sec-num">06</div>
+      <div class="sec-title">Настройки графики в играх</div>
+      <div class="sec-line"></div>
+    </div>
+    <table class="opt-table reveal">
+      <thead>
+        <tr><th>Параметр</th><th>Рекомендация</th><th>Эффект</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Частота кадров</td><td><span class="pill pill-on">Max (90/120)</span></td><td>Главное — ставь максимум</td></tr>
+        <tr><td>Качество рендера</td><td><span class="pill pill-low">Smooth / Medium</span></td><td>+20–40% FPS при снижении</td></tr>
+        <tr><td>Тени</td><td><span class="pill pill-off">ВЫКЛ / Low</span></td><td>+15–25% в тяжёлых сценах</td></tr>
+        <tr><td>Антиалиасинг</td><td><span class="pill pill-off">ВЫКЛ / FXAA</span></td><td>+5–15% FPS</td></tr>
+        <tr><td>Постобработка</td><td><span class="pill pill-off">ВЫКЛ</span></td><td>+5–10% FPS</td></tr>
+        <tr><td>Автонастройка FPS</td><td><span class="pill pill-off">ВЫКЛ</span></td><td>Игра сама не снизит настройки</td></tr>
+        <tr><td>Разрешение рендера</td><td><span class="pill pill-low">70–80%</span></td><td>+25–40% FPS (незначимая потеря чёткости)</td></tr>
+        <tr><td>Физика/Разрушаемость</td><td><span class="pill pill-off">Minimum</span></td><td>+5–10% в шутерах</td></tr>
+        <tr><td>Дальность прорисовки</td><td><span class="pill pill-low">Medium</span></td><td>+10–20% в открытых мирах</td></tr>
+        <tr><td>Стиль (Realistic vs Cartoon)</td><td><span class="pill pill-auto">Cartoon</span></td><td>Мультяшный стиль легче для GPU</td></tr>
+      </tbody>
+    </table>
+
+    <!-- TIPS Android -->
+    <div style="margin-top:40px;">
+      <div class="sec-head reveal" style="margin-bottom:24px;">
+        <div class="sec-num">07</div>
+        <div class="sec-title">Дополнительные советы Android</div>
+        <div class="sec-line"></div>
+      </div>
+      <div class="tips-grid">
+        <div class="tip reveal">
+          <div class="tip-icon">🔕</div>
+          <div class="tip-title">Game Mode — блок уведомлений</div>
+          <div class="tip-text">Game Launcher (Samsung), Game Turbo (Xiaomi) — блокируй входящие уведомления, звонки и случайные свайпы во время игры.</div>
+        </div>
+        <div class="tip reveal">
+          <div class="tip-icon">📡</div>
+          <div class="tip-title">Wi-Fi 5GHz или Wi-Fi 6</div>
+          <div class="tip-text">Подключайся к 5GHz диапазону. Меньше устройств, ниже интерференция, меньше задержки. Wi-Fi 6 (802.11ax) — ещё лучше для онлайн-игр.</div>
+        </div>
+        <div class="tip reveal">
+          <div class="tip-icon">🌐</div>
+          <div class="tip-title">DNS в Wi-Fi настройках</div>
+          <div class="tip-text">Настройки → Wi-Fi → выбрать сеть → Расширенные → DNS: вписать 1.1.1.1 и 1.0.0.1. Быстрее распознавание серверов игры.</div>
+        </div>
+        <div class="tip reveal">
+          <div class="tip-icon">💾</div>
+          <div class="tip-title">Игры на быстрой памяти (UFS 3.1/4.0)</div>
+          <div class="tip-text">Если телефон поддерживает microSD — используй карту класса V30+ / A2. Медленные карты вызывают фризы при загрузке ресурсов.</div>
+        </div>
+        <div class="tip reveal">
+          <div class="tip-icon">⚡</div>
+          <div class="tip-title">Проводное подключение через USB-C</div>
+          <div class="tip-text">С OTG-адаптером можно подключить LAN-кабель через USB-C Ethernet-адаптер. Стабильный пинг 1–5 мс для турниров.</div>
+        </div>
+        <div class="tip reveal">
+          <div class="tip-icon">🔧</div>
+          <div class="tip-title">Xiaomi: MIUI Optimization</div>
+          <div class="tip-text">Настройки → Дополнительно → MIUI Optimization → ВКЛ. Эта опция добавляет Xiaomi-специфичные оптимизации памяти и процессов.</div>
+        </div>
+        <div class="tip reveal">
+          <div class="tip-icon">📵</div>
+          <div class="tip-title">Отключи Always-On Display</div>
+          <div class="tip-text">AOD на AMOLED постоянно держит часть экрана включённой — это нагрузка на GPU и аккумулятор. Выключи перед долгой сессией.</div>
+        </div>
+        <div class="tip reveal">
+          <div class="tip-icon">🎮</div>
+          <div class="tip-title">ASUS ROG / Black Shark</div>
+          <div class="tip-text">Если у тебя игровой телефон — используй все встроенные игровые функции. Они разработаны специально: X-Mode, Air Trigger, cooler mount.</div>
+        </div>
+        <div class="tip reveal">
+          <div class="tip-icon">🔋</div>
+          <div class="tip-title">Оптимальный заряд батареи</div>
+          <div class="tip-text">При 20–30% заряда телефон начинает экономить. Заряди до 80–100% перед игрой. Не играй при < 20% — гарантированный троттлинг.</div>
+        </div>
+        <div class="tip reveal">
+          <div class="tip-icon">🧊</div>
+          <div class="tip-title">Прохладная комната</div>
+          <div class="tip-text">Температура окружающей среды напрямую влияет на нагрев чипа. В жаркой комнате (30°C+) троттлинг наступает в 2 раза быстрее.</div>
+        </div>
+        <div class="tip reveal">
+          <div class="tip-icon">🖥</div>
+          <div class="tip-title">Снижение разрешения экрана</div>
+          <div class="tip-text">Samsung/Sony: Настройки → Дисплей → Разрешение экрана → HD+. Рендер в HD вместо FHD/QHD даёт +30–50% FPS в некоторых играх.</div>
+        </div>
+        <div class="tip reveal">
+          <div class="tip-icon">📲</div>
+          <div class="tip-title">Сбрось настройки приложения</div>
+          <div class="tip-text">Настройки → Приложения → игра → Хранилище → Очистить кэш / Очистить данные. Сбрасывает накопленный игровой мусор.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end android-content -->
+
+<!-- ── ОБЩИЕ СОВЕТЫ ── -->
+<div class="divider"><span class="div-txt">// УНИВЕРСАЛЬНЫЕ СОВЕТЫ</span></div>
+<div class="section">
+  <div class="sec-head reveal">
+    <div class="sec-num">★</div>
+    <div class="sec-title">Работает на iOS и Android</div>
+    <div class="sec-line"></div>
+  </div>
+  <div class="cards-grid">
+    <div class="card card-blue reveal">
+      <div class="card-icon">📶</div>
+      <div class="card-title">Роутер — QoS для телефона</div>
+      <div class="card-body">В настройках роутера выставь приоритет своего телефона в QoS (Quality of Service). Он будет получать трафик первым перед другими устройствами.</div>
+      <div class="card-steps">
+        <div class="step">Открой 192.168.1.1 в браузере → войди в роутер</div>
+        <div class="step">QoS / Traffic Priority → добавь MAC-адрес телефона → High Priority</div>
+        <div class="step">Включи Band Steering → телефон выбирает лучший диапазон</div>
+      </div>
+      <div class="card-tag tag-blue">-10–30MS ПИНГ</div>
+    </div>
+    <div class="card card-green reveal">
+      <div class="card-icon">🔋</div>
+      <div class="card-title">Здоровая батарея = нет троттлинга</div>
+      <div class="card-body">Изношенная батарея не может давать пиковый ток для CPU/GPU → система снижает частоты. Замени если меньше 80% ёмкости.</div>
+      <div class="card-steps">
+        <div class="step">iOS: Настройки → Аккумулятор → Состояние → должно быть 80%+</div>
+        <div class="step">Android: AccuBattery или battery health check в сервисном коде</div>
+        <div class="step">Замена батареи = как новый телефон по производительности</div>
+      </div>
+      <div class="card-tag tag-green">КРИТИЧНО ДЛЯ СТАРЫХ ТЕЛЕФОНОВ</div>
+    </div>
+    <div class="card card-gold reveal">
+      <div class="card-icon">🎧</div>
+      <div class="card-title">Проводные наушники вместо Bluetooth</div>
+      <div class="card-body">Bluetooth постоянно работает и добавляет задержку аудио. Проводные наушники освобождают немного ресурсов и дают нулевую аудиозадержку.</div>
+      <div class="card-steps">
+        <div class="step">Выключи Bluetooth если не используешь наушники</div>
+        <div class="step">Bluetooth гарнитуры добавляют 100–300мс задержки в играх</div>
+      </div>
+      <div class="card-tag tag-gold">-300MS АУДИО LAG</div>
+    </div>
+    <div class="card card-purple reveal">
+      <div class="card-icon">🌙</div>
+      <div class="card-title">Тёмный фон и тёмный режим</div>
+      <div class="card-body">На AMOLED экранах тёмный интерфейс буквально выключает пиксели — меньше нагрев, меньше потребление. Небольшой но реальный эффект.</div>
+      <div class="card-steps">
+        <div class="step">Включи тёмный режим системы везде где можно</div>
+        <div class="step">Используй тёмные скины в играх где это возможно</div>
+      </div>
+      <div class="card-tag tag-purple">AMOLED ЭКРАНЫ</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="foot-logo" id="footLogo">📱 MOBILE FPS MAX</div>
+  <div class="foot-sub">МАКСИМАЛЬНЫЙ FPS НА iOS И ANDROID — ПОЛНЫЙ ГАЙД</div>
+  <div class="foot-sub" style="font-size:10px;color:rgba(90,110,138,.35);margin-top:4px;letter-spacing:2px;">Все способы проверены · iOS 16–18 · Android 11–14</div>
+  <div class="foot-copy">© ФП ShadowTLS — Авторский гайд. Перепродажа запрещена.</div>
+</footer>
+
+<script>
+// ── Particles ──
+(function(){
+  const c = document.getElementById('hParticles');
+  const colors = ['#3b9eff','#6ebdff','#a78bfa','#3ddc84'];
+  for(let i=0;i<28;i++){
+    const p = document.createElement('div');
+    p.className = 'hp';
+    const sz = 3 + Math.random()*7;
+    p.style.cssText = `
+      left:${Math.random()*100}vw;
+      width:${sz}px;height:${sz}px;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      animation-duration:${9+Math.random()*16}s;
+      animation-delay:${Math.random()*14}s;
+      border-radius:${Math.random()>.5?'50%':'2px'};
+    `;
+    c.appendChild(p);
+  }
+})();
+
+// ── Platform switch ──
+function setPlat(plat){
+  const isIos = plat === 'ios';
+  const body = document.body;
+
+  // Toggle mode class
+  body.classList.toggle('android-mode', !isIos);
+
+  // Button states
+  document.getElementById('btnIos').className = 'plat-btn' + (isIos ? ' active-ios' : '');
+  document.getElementById('btnAnd').className = 'plat-btn' + (!isIos ? ' active-and' : '');
+
+  // Content visibility
+  document.getElementById('ios-content').classList.toggle('visible', isIos);
+  document.getElementById('android-content').classList.toggle('visible', !isIos);
+
+  // Update hero text
+  document.getElementById('heroTag').textContent = isIos
+    ? '// iOS — МАКСИМАЛЬНЫЙ FPS'
+    : '// ANDROID — МАКСИМАЛЬНЫЙ FPS';
+  document.getElementById('heroT2').textContent = isIos ? 'iOS MAX' : 'ANDROID MAX';
+  document.getElementById('navLogo').textContent = isIos ? 'iOS FPS' : 'ANDROID FPS';
+  document.getElementById('footLogo').textContent = isIos ? '🍎 iOS FPS MAX' : '🤖 ANDROID FPS MAX';
+
+  // Re-trigger scroll reveals
+  setTimeout(() => {
+    document.querySelectorAll('.reveal:not(.revealed)').forEach(el => {
+      if(isVisible(el)) el.classList.add('revealed');
+    });
+  }, 50);
+}
+
+// ── Scroll reveal ──
+function isVisible(el){
+  const r = el.getBoundingClientRect();
+  return r.top < window.innerHeight * 0.9;
+}
+const revObs = new IntersectionObserver((entries) => {
+  entries.forEach((entry, i) => {
+    if(entry.isIntersecting){
+      const siblings = Array.from(entry.target.parentElement?.children || []);
+      const idx = siblings.indexOf(entry.target);
+      setTimeout(() => entry.target.classList.add('revealed'), idx * 55);
+      revObs.unobserve(entry.target);
+    }
+  });
+}, {threshold: 0.08});
+
+document.querySelectorAll('.reveal').forEach(el => revObs.observe(el));
+</script>
+</body>
+</html>
